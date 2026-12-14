@@ -1,5 +1,8 @@
 # Third-party components
 
+`LICENSE` covers the GameCube port: everything that does not carry its own notice. The parts below, taken from other
+projects, keep their own licences.
+
 | Component | Use | Licence |
 |---|---|---|
 | [MAME](https://github.com/mamedev/mame) (parts) | V60, TGP, coprocessor, geometry, tile layer, MultiPCM; sound board after its Model 1 description | BSD-3-Clause |
