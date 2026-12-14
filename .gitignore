@@ -1,0 +1,12 @@
+data/
+build/
+host/vrhost
+host/romsettool
+__pycache__/
+*.elf
+*.dol
+*.map
+host/sndtool
+host/obj/
+loader/*.o
+loader/*.elf
