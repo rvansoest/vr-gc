@@ -31,6 +31,18 @@ Later starts go straight to the game.
 ROMs and disc image, and copy the resulting `vr.zip` to `apps/vrbench/roms/extended/`. After the next start you
 can choose it under **Settings -> Courses**.
 
+## Saturn courses (optional)
+The same tools can build a set with the seven courses of the Saturn version (Alpine, Amazon Falls, Diablo
+Canyon, Metropolis, Pacific Coast, Surfers Oval, Surfers Road), each in both directions, next to the three arcade
+courses. You need your own ROM set and your own **European** Saturn disc image:
+
+```
+vrtools build --roms ROMS --saturn "Virtua Racing (Europe).cue" --out SET
+```
+
+Copy `SET/vr.zip` to `apps/vrbench/roms/saturn/` (not to `roms/extended/`). After the next start choose
+**Settings -> Courses -> SATURN**.
+
 ## Controls
 | Input | Action |
 |---|---|

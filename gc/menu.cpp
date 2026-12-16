@@ -24,7 +24,7 @@ void Settings::load(const char *path)
 		else if (!strcmp(key, "filter")) filter = clamp(v, 3);
 		else if (!strcmp(key, "brightness")) brightness = clamp(v, 2);
 		else if (!strcmp(key, "distance")) distance = clamp(v, 1);
-		else if (!strcmp(key, "courses")) courses = clamp(v, 1);
+		else if (!strcmp(key, "courses")) courses = clamp(v, 2);
 	}
 	fclose(f);
 }
@@ -57,7 +57,7 @@ int page = 0, row = 0;   // page 0: pauze, 1: instellingen
 u16 last = 0xffff;
 constexpr int MAIN_ROWS = 5, SET_ROWS = 8;
 int courses_loaded = 0;
-bool courses_available = false;
+int courses_sets = 1;   // bit per set die op de kaart staat
 
 // De gele letters van de ranglijst: per letter 2 x 3 tekens (16 x 24 punten). De tabel in de ROM geeft
 // per letter zes tekennummers vanaf 0x200; alleen A-Z, dus geen cijfers in de teksten.
@@ -167,10 +167,10 @@ void service_hint()
 	text(248 - text_width(s) * px / PX / 2, 357, s, 0xffd000ff, px);
 }
 
-void menu_courses(int loaded, bool available)
+void menu_courses(int loaded, int sets)
 {
 	courses_loaded = loaded;
-	courses_available = available;
+	courses_sets = sets;
 }
 
 void menu_open()
@@ -222,7 +222,13 @@ MenuAction menu_update(Settings &s, u16 held, int stick_x, int stick_y, bool &re
 		else if (row == 3) change(s.filter, 4);
 		else if (row == 4) change(s.brightness, 3);
 		else if (row == 5) change(s.distance, 2);
-		else if (row == 6 && courses_available) change(s.courses, 2);
+		else if (row == 6 && courses_sets != 1) {   // de volgende set die er is
+			int have[3], n = 0, at = 0;
+			for (int i = 0; i < 3; i++)
+				if (courses_sets >> i & 1) { if (i == s.courses) at = n; have[n++] = i; }
+			change(at, n);
+			s.courses = have[at];
+		}
 	}
 	if ((down & PAD_BUTTON_B) || ((down & PAD_BUTTON_A) && row == 7)) {
 		page = 0; row = 2; redraw = true;
@@ -255,7 +261,7 @@ void menu_draw(const Settings &s)
 		text(24, y, label[i], colour);
 		if (i < 2) { bar(362, y, i ? s.music : s.effects, colour); continue; }
 		const char *value = i == 2 ? (s.wide ? "WIDE" : "NORMAL") : i == 3 ? filters[s.filter] : i == 4 ? levels[s.brightness] :
-			i == 5 ? (s.distance ? "FAR" : "NORMAL") : s.courses ? "EXTRA" : "ORIGINAL";
+			i == 5 ? (s.distance ? "FAR" : "NORMAL") : s.courses == 2 ? "SATURN" : s.courses ? "EXTRA" : "ORIGINAL";
 		text(472 - text_width(value), y, value, colour);
 	}
 }

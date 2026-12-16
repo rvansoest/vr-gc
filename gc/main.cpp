@@ -414,7 +414,7 @@ static void read_autotest()
 	FILE *f = fopen(APPDIR "/autotest.txt", "r");
 	if (!f) return;
 	unsigned until = 0;
-	if (fscanf(f, "%7s %u", auto_set, &until) == 2 && (!strcmp(auto_set, "data") || !strcmp(auto_set, "pack")))
+	if (fscanf(f, "%7s %u", auto_set, &until) == 2 && (!strcmp(auto_set, "data") || !strcmp(auto_set, "pack") || !strcmp(auto_set, "saturn")))
 		auto_until = until;
 	fclose(f);
 	remove(APPDIR "/autotest.txt");
@@ -441,7 +441,8 @@ static void monitor_setting()
 	if (machine.frame > 200) machine.ram_a[0xdc8b] = settings.wide;
 }
 
-static bool pack_set = false;   // de set met extra banen is geladen
+static bool pack_set = false;     // een set met extra banen is geladen (32X of Saturn)
+static bool saturn_set = false;   // de Saturn-set: tien banen
 
 static bool pad_input(Machine &m, bool &quit, bool &paused)
 {
@@ -484,11 +485,14 @@ static bool pad_input(Machine &m, bool &quit, bool &paused)
 	if (!selecting) choice = 0;
 	else {
 		// de set met extra banen schuift een rij van vijf: Big Forest, Bay Bridge, Acropolis, Sand Park, Highland
+		// Saturn: tien, de drie van de kast en Alpine, Amazon Falls, Diablo Canyon, Metropolis, Pacific Coast,
+		// Surfers Oval, Surfers Road
+		static const u8 saturn[10] = {0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0xa0, 0xb0, 0xc0, 0xd0};
 		static const u8 original[3] = {0x80, 0xa8, 0xd0}, extra[5] = {0x30, 0x60, 0x70, 0x90, 0xd0};
-		const int last = screen ? 1 : pack_set ? 4 : 2;
+		const int last = screen ? 1 : saturn_set ? 9 : pack_set ? 4 : 2;
 		if (dir && dir != last_dir) choice = choice + dir < 0 ? 0 : choice + dir > last ? last : choice + dir;
 		static const u8 two[2] = {0x40, 0xd0};
-		wheel = screen ? two[choice] : pack_set ? extra[choice] : original[choice];
+		wheel = screen ? two[choice] : saturn_set ? saturn[choice] : pack_set ? extra[choice] : original[choice];
 	}
 	last_dir = dir;
 	auto pedal = [](int analog, bool button) {
@@ -776,19 +780,21 @@ int main()
 	{
 		prepare_set(APPDIR "/roms", APPDIR "/data", false);
 		prepare_set(APPDIR "/roms/extended", APPDIR "/pack", true);
+		prepare_set(APPDIR "/roms/saturn", APPDIR "/saturn", true);
 		if (!romset_present(APPDIR "/data", false))
 			fatal("No game files.\n Copy vr.zip from MAME (and vformula.zip if your set is split)\n to /apps/vrbench/roms/ on this card.");
 		read_autotest();
 		read_probe();
 		if (!auto_until) settings.load(APPDIR "/settings.txt");   // de meting altijd met de standaard
-		const bool pack = romset_present(APPDIR "/pack", true);
-		if (!pack) settings.courses = 0;
+		const int sets = 1 | (romset_present(APPDIR "/pack", true) ? 2 : 0) | (romset_present(APPDIR "/saturn", true) ? 4 : 0);
+		if (!(sets >> settings.courses & 1)) settings.courses = 0;
 		if (auto_until) dir = auto_set;
-		else if (settings.courses) dir = "pack";
-		menu_courses(settings.courses, pack);
+		else if (settings.courses) dir = settings.courses == 2 ? "saturn" : "pack";
+		menu_courses(settings.courses, sets);
 	}
 	say(" set: %s\n", dir);
-	pack_set = !strcmp(dir, "pack");
+	saturn_set = !strcmp(dir, "saturn");
+	pack_set = saturn_set || !strcmp(dir, "pack");
 	say(" memory %08x-%08x\n", (unsigned)SYS_GetArena1Lo(), (unsigned)SYS_GetArena1Hi());
 	char path[128];
 	roms.prog = load(dir, "prog.bin", 0x100000);
@@ -951,6 +957,9 @@ int main()
 		machine.tgp_ticks = machine.v60_ticks = 0;
 		for (int i = 0; i < 2; i++) {
 			if (demo && BENCH_RACE) autoplay(machine);
+#ifdef BENCH_WHEEL
+			if (demo) machine.dpram[0] = BENCH_WHEEL;   // test: andere baan kiezen (WHEEL=0x60)
+#endif
 			if (!service_frames) monitor_setting();
 			machine.run_frame();
 		}

@@ -5,10 +5,12 @@ endif
 # release met libogc2; TEST=1 met gewone libogc voor Dolphin (zie lemmings-gc)
 ifdef TEST
 include $(DEVKITPPC)/gamecube_rules
-TARGET := vrbench-test$(if $(PACK),-pack)
-BUILD  := build/gc-test$(if $(PACK),-pack)
+PACKDIR ?= pack32x
+PACKSUF := $(if $(PACK),-pack$(if $(filter-out pack32x,$(PACKDIR)),-$(PACKDIR)))
+TARGET := vrbench-test$(PACKSUF)
+BUILD  := build/gc-test$(PACKSUF)
 # PACK=1: de set met extra banen inbakken in plaats van het origineel
-DATADIR := data$(if $(PACK),/pack32x)
+DATADIR := data$(if $(PACK),/$(PACKDIR))
 EMBED  := 1
 LIBS   := -logc -lm
 else
@@ -25,7 +27,7 @@ BENCH_RACE ?= 1
 OBJS := $(addprefix $(BUILD)/,core/v60.o core/tgp.o core/tgp_jit.o core/machine.o core/geo.o $(if $(EMBED),,core/romset.o) gc/main.o gc/video.o gc/audio.o gc/menu.o core/sound/board.o core/sound/multipcm.o $(addprefix core/sound/,ymfm/ymfm_opn.o ymfm/ymfm_adpcm.o ymfm/ymfm_ssg.o m68k/m68kcpu.o m68k/m68kops.o m68k/softfloat/softfloat.o) $(if $(EMBED),,gc/dolfile.o) $(if $(EMBED),gc/data.o))
 # x86 heeft een signed char en fuseert geen vermenigvuldig-optel; PowerPC standaard wel
 FLAGS := -MMD -MP -g -O3 -Wall -Wno-unused-variable -Wno-unused-but-set-variable -fsigned-char \
-         -ffp-contract=off -fno-strict-aliasing $(MACHDEP) -Icore -Icore/mame/v60 -I$(LIBOGC_INC) $(ZINC) -DBENCH_FRAMES=$(BENCH_FRAMES) -DBENCH_RACE=$(BENCH_RACE) $(if $(EMBED),-DEMBED_ROMS) $(if $(DIAG),-DDIAG) $(if $(PACK),-DPACK) $(if $(NOJIT),-DNO_JIT) $(if $(JITCHECK),-DJIT_VERIFY)
+         -ffp-contract=off -fno-strict-aliasing $(MACHDEP) -Icore -Icore/mame/v60 -I$(LIBOGC_INC) $(ZINC) -DBENCH_FRAMES=$(BENCH_FRAMES) -DBENCH_RACE=$(BENCH_RACE) $(if $(EMBED),-DEMBED_ROMS) $(if $(DIAG),-DDIAG) $(if $(PACK),-DPACK) $(if $(NOJIT),-DNO_JIT) $(if $(JITCHECK),-DJIT_VERIFY) $(if $(WHEEL),-DBENCH_WHEEL=$(WHEEL))
 # Profielgestuurd bouwen (tools/pgo.sh): PGO=gen schrijft na een autotest pgo.bin op de SD,
 # PGO=use bouwt met dat profiel (data/pgo, uit een run van de eigen ROM: niet in git).
 PGOFLAGS := -fprofile-info-section=gcovinfo -fno-profile-values

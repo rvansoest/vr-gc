@@ -253,11 +253,15 @@ std::string romset_build(const char *romdir, const char *outdir, bool extended, 
 		return n + missing + (nmissing > 8 ? "\n  ..." : "") + "\nUse the \"vr\" set from MAME (vr.zip, plus vformula.zip if split).";
 	}
 	const Entry *progx = extended ? by_name(all, "vrx-program.bin") : nullptr;
-	if (extended && !progx) return "vrx-program.bin not found: this is not a vr-complete extended set.";
+	if (extended && !progx) {   // Saturn-set: zelfde namen, gepatchte inhoud; een gewone MAME-set weigeren
+		bool patched = false;
+		for (int i = 0; i < ROMS; i++) patched |= found[i]->crc != roms[i].crc;
+		if (!patched) return "This is the plain MAME set, not a set built by vrtools.";
+	}
 
 	uint32_t total = 0, done = 0;
 	for (const Output &o : outputs) total += base_size(o) + (extended && o.extra && by_name(all, o.extra) ? o.extra_size : 0);
-	if (extended) total += 0x100000;
+	if (progx) total += 0x100000;
 	mkdir(outdir, 0777);
 
 	std::vector<uint8_t> part(CHUNK), mix(CHUNK * 4);
@@ -310,7 +314,7 @@ std::string romset_build(const char *romdir, const char *outdir, bool extended, 
 	}
 	if (extended) {
 		Writer w;
-		if (!w.open(std::string(outdir) + "/progx.bin") || !append(w, "progx.bin", *progx, 0x100000) || !w.finish()) return fail("progx.bin");
+		if (!w.open(std::string(outdir) + "/progx.bin") || (progx && !append(w, "progx.bin", *progx, 0x100000)) || !w.finish()) return fail("progx.bin");
 	}
 	return std::string();
 }
